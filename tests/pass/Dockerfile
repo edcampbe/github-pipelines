@@ -1,3 +1,3 @@
-FROM alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
-USER 65534
-CMD ["true"]
+FROM gcr.io/distroless/static-debian13@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+COPY example.js /app/example.js
+USER 65532
