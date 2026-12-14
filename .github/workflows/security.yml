@@ -1,0 +1,61 @@
+name: Security
+on:
+  workflow_call:
+    inputs:
+      scan-secrets:
+        type: boolean
+        default: true
+      dependencies:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Gitleaks • full history, redacted
+        if: inputs.scan-secrets
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o secrets.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  secrets.tar.gz' | sha256sum -c -
+          tar xzf secrets.tar.gz gitleaks
+          ./gitleaks git --redact=100 --no-banner --log-opts="--all" "$GITHUB_WORKSPACE"
+      - name: Validate workflows and embedded shell scripts
+        if: success() || failure()
+        run: |
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/lint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/lint.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/lint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint"
+      - name: ShellCheck
+        if: success() || failure()
+        run: git ls-files -z '*.sh' | xargs -0 -r shellcheck --
+  dependencies:
+    if: inputs.dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check dependencies and generate CycloneDX inventory
+        run: |
+          curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" fs --format cyclonedx --output "$RUNNER_TEMP/sbom.json" .
+          "$RUNNER_TEMP/trivy" fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .
+      - name: Retain SBOM for seven days
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sbom.json
+          retention-days: 7

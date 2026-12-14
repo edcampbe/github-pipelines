@@ -1,0 +1,44 @@
+# GitHub Pipelines
+
+Reusable GitHub Actions for application builds, secret detection, and software supply chain checks. Each workflow runs against the calling repository with a read-only contents token. Only CodeQL needs permission to publish security events.
+
+## Adopt a workflow
+
+Create `.github/workflows/ci.yml` in a consumer. Replace the example reference with the full SHA of a reviewed release to make updates explicit.
+
+```yaml
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  security:
+    uses: edcampbe/github-pipelines/.github/workflows/security.yml@v1
+  test:
+    uses: edcampbe/github-pipelines/.github/workflows/python-ci.yml@v1
+```
+
+## Workflow catalog
+
+| Workflow | What it checks |
+| --- | --- |
+| security | Full Git history with redacted Gitleaks output, actionlint, ShellCheck, and Trivy filesystem vulnerabilities. HIGH and CRITICAL findings fail the dependency job. A CycloneDX SBOM is retained for seven days. |
+| codeql | Pass one supported language with build mode none. Grant the job contents and actions read plus security-events write. Use only where code scanning is enabled and default setup is off. |
+| static-ci | Parse tracked JSON files and syntax-check JS, MJS and CJS with Node 22. |
+| node-ci | Run npm ci, then available lint, typecheck, test and build scripts. The legacy switch enables the older OpenSSL provider for Webpack 4. |
+| python-ci | Ruff correctness checks and pytest for Python 3.12 projects with a test extra or requirements.txt. |
+| java-ci / dotnet-ci / go-ci | Maven verify on Java 21, .NET build and test, or Go vet and test. |
+| infrastructure | Hadolint errors block the job. Checkov Terraform findings are advisory during adoption. |
+| docker-build | Build a local image and scan with Trivy. No registry push. |
+
+The Node, Maven, .NET and container jobs accept a relative `directory`. Disable the security workflow's `dependencies` input for repositories without supported dependency manifests. Set `scan-secrets` to false only when an existing check already covers full history. Lockfiles improve dependency coverage.
+
+## Dependabot
+
+Copy the closest [template](templates/dependabot) to `.github/dependabot.yml` on the default branch. Merge existing schedules and set actual package paths for monorepos. Version updates run weekly. Patch and minor updates are grouped. Templates do not change repository settings or merge updates.
+
+## Maintainers
+
+Run actionlint from the checkout root. Review action SHAs and check CLI hashes against official release assets before updating. Test new commits on pilot consumers before promoting a release. Consumers pinned by SHA keep their previous version until their reference changes.
+
+Treat secret findings as sensitive. Revoke exposed credentials before remediation. Do not paste raw matches into issues or logs. A failing check does not enforce merge protection unless configured in the consumer repository.

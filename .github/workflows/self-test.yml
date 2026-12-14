@@ -1,0 +1,9 @@
+name: Pipeline checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+    with:
+      dependencies: false
