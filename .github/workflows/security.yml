@@ -5,6 +5,9 @@ on:
       scan-secrets:
         type: boolean
         default: true
+      resolve-python:
+        type: boolean
+        default: false
       dependencies:
         type: boolean
         default: true
@@ -45,12 +48,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: inputs.resolve-python
+        with:
+          python-version: "3.12"
+      - name: Resolve Python package metadata without running project build hooks
+        if: inputs.resolve-python
+        run: |
+          python - <<'PY'
+          import pathlib, tomllib
+          project = pathlib.Path("pyproject.toml")
+          if project.exists():
+              meta = tomllib.loads(project.read_text())["project"]
+              deps = meta["dependencies"] + meta.get("optional-dependencies", {}).get("test", [])
+              pathlib.Path("requirements.txt").write_text("\n".join(deps) + "\n")
+          PY
+          python -m pip install --only-binary=:all: --dry-run --ignore-installed --report "$RUNNER_TEMP/resolved.json" -r requirements.txt
+          mkdir -p resolved-python
+          jq -r '.install[].metadata | .name + "==" + .version' "$RUNNER_TEMP/resolved.json" > resolved-python/requirements.txt
+          test -s resolved-python/requirements.txt
       - name: Check dependencies and generate CycloneDX inventory
         run: |
           curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
           echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" fs --format cyclonedx --output "$RUNNER_TEMP/sbom.json" .
+          jq -e '[.components[]? | select(.type == "library" or .type == "framework")] | length > 0' "$RUNNER_TEMP/sbom.json" || { echo "::error::No dependencies inventoried. Check manifests and lockfiles."; exit 1; }
           "$RUNNER_TEMP/trivy" fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .
       - name: Retain SBOM for seven days
         if: success() || failure()
