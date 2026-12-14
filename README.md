@@ -55,3 +55,4 @@ For Python set `resolve-python: true` to resolve wheel dependencies with pip bef
 - `dependency-review.yml` checks new high-severity or critical dependencies on pull requests where GitHub Dependency Review is available.
 - `sign-image.yml` is optional. A trusted release job must provide the digest produced by its own build. It signs the calling repository's GHCR image only on protected version tags. Grant packages write and id-token write only to that signing job. Signing can publish metadata to a public transparency log.
 - Existing deployment workflows remain independent. Require checks in branch rules only once findings have been triaged.
+For a separate npm service without a lockfile, pass its relative path as `npm-directory` on the security job. It creates a temporary lockfile with lifecycle scripts disabled. This inventory reflects the versions resolved at scan time.

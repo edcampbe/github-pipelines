@@ -5,6 +5,9 @@ on:
       scan-secrets:
         type: boolean
         default: true
+      npm-directory:
+        type: string
+        default: ""
       resolve-maven:
         type: boolean
         default: false
@@ -75,6 +78,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.npm-directory != ''
+        with:
+          node-version: "22"
+      - name: Resolve unlocked npm packages in the disposable checkout
+        if: inputs.npm-directory != ''
+        working-directory: ${{ inputs.npm-directory }}
+        run: |
+          if [[ ! -f package-lock.json ]]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
       - name: Populate Maven's local repository for offline analysis
         if: inputs.resolve-maven
         run: |
