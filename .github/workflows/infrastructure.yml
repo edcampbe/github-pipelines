@@ -61,7 +61,24 @@ jobs:
           DIRECTORY: ${{ inputs.directory }}
         run: |
           case "$FRAMEWORK" in
-            terraform) extensions='[.]tf ;;
+            terraform) extensions='[.]tf
+            kubernetes) extensions='[.](ya?ml|json)
+            *) echo "::error::Expected terraform or kubernetes"; exit 1 ;;
+          esac
+          mapfile -d '' files < <(find "source/$DIRECTORY" -type f -print0 | grep -zE "$extensions")
+          (( ${#files[@]} )) || { echo "::error::No matching input files"; exit 1; }
+          "$RUNNER_TEMP/conftest" test --policy pipeline/policy "${files[@]}" ;;
+            kubernetes) extensions='[.](ya?ml|json) ;;
+            *) echo "::error::Expected terraform or kubernetes"; exit 1 ;;
+          esac
+          mapfile -d '' files < <(find "source/$DIRECTORY" -type f -print0 | grep -zE "$extensions")
+          (( ${#files[@]} )) || { echo "::error::No matching input files"; exit 1; }
+          "$RUNNER_TEMP/conftest" test --policy pipeline/policy "${files[@]}" ;;
+            *) echo "::error::Expected terraform or kubernetes"; exit 1 ;;
+          esac
+          mapfile -d '' files < <(find "source/$DIRECTORY" -type f -print0 | grep -zE "$extensions")
+          (( ${#files[@]} )) || { echo "::error::No matching input files"; exit 1; }
+          "$RUNNER_TEMP/conftest" test --policy pipeline/policy "${files[@]}" ;;
             kubernetes) extensions='[.](ya?ml|json) ;;
             *) echo "::error::Expected terraform or kubernetes"; exit 1 ;;
           esac
