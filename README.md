@@ -42,3 +42,16 @@ Copy the closest [template](templates/dependabot) to `.github/dependabot.yml` on
 Run actionlint from the checkout root. Review action SHAs and check CLI hashes against official release assets before updating. Test new commits on pilot consumers before promoting a release. Consumers pinned by SHA keep their previous version until their reference changes.
 
 Treat secret findings as sensitive. Revoke exposed credentials before remediation. Do not paste raw matches into issues or logs. A failing check does not enforce merge protection unless configured in the consumer repository.
+
+## Onboarding another checkout
+
+Check out a published release of this project. Run `node scripts/onboard.mjs ../my-project npm` for a root-level npm project. Other profiles are `pip`, `maven`, `nuget`, `gomod`, `docker`, `static`, and `actions`. The script pins this checkout's HEAD, writes files locally and leaves existing configuration alone. Review before committing. For multiple package managers combine the jobs and template entries manually.
+
+For Python set `resolve-python: true` to resolve wheel dependencies with pip before Trivy. For Maven set `resolve-maven: true` to populate the runner's local Maven cache before scanning. The filesystem scan includes development dependencies and fails if no libraries are inventoried. Inspect the SBOM against each expected manifest. A package count alone cannot prove complete coverage.
+
+## Releases and opt-in jobs
+
+- A pushed semantic version tag such as `v1.0.0` triggers the release workflow after verification. Maintain the major tag separately. SHA-pinned consumers receive updates through reviewed pull requests.
+- `dependency-review.yml` checks new high-severity or critical dependencies on pull requests where GitHub Dependency Review is available.
+- `sign-image.yml` is optional. A trusted release job must provide the digest produced by its own build. It signs the calling repository's GHCR image only on protected version tags. Grant packages write and id-token write only to that signing job. Signing can publish metadata to a public transparency log.
+- Existing deployment workflows remain independent. Require checks in branch rules only once findings have been triaged.
