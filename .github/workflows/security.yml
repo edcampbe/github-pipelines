@@ -5,6 +5,9 @@ on:
       scan-secrets:
         type: boolean
         default: true
+      resolve-maven:
+        type: boolean
+        default: false
       resolve-python:
         type: boolean
         default: false
@@ -67,14 +70,27 @@ jobs:
           mkdir -p resolved-python
           jq -r '.install[].metadata | .name + "==" + .version' "$RUNNER_TEMP/resolved.json" > resolved-python/requirements.txt
           test -s resolved-python/requirements.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.resolve-maven
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Populate Maven's local repository for offline analysis
+        if: inputs.resolve-maven
+        run: |
+          git ls-files -z 'pom.xml' '*/pom.xml' | while IFS= read -r -d '' pom; do
+            mvn -B -ntp -f "$pom" dependency:tree
+          done
       - name: Check dependencies and generate CycloneDX inventory
         run: |
           curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o "$RUNNER_TEMP/trivy.tar.gz"
           echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
-          "$RUNNER_TEMP/trivy" fs --include-dev-deps --format cyclonedx --output "$RUNNER_TEMP/sbom.json" .
+          args=()
+          if [[ "${{ inputs.resolve-maven }}" == "true" ]]; then args+=(--offline-scan); fi
+          "$RUNNER_TEMP/trivy" fs "${args[@]}" --include-dev-deps --format cyclonedx --output "$RUNNER_TEMP/sbom.json" .
           jq -e '[.components[]? | select(.type == "library" or .type == "framework")] | length > 0' "$RUNNER_TEMP/sbom.json" || { echo "::error::No dependencies inventoried. Check manifests and lockfiles."; exit 1; }
-          "$RUNNER_TEMP/trivy" fs --include-dev-deps --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .
+          "$RUNNER_TEMP/trivy" fs "${args[@]}" --include-dev-deps --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .
       - name: Retain SBOM for seven days
         if: success() || failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
