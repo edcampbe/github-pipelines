@@ -5,5 +5,39 @@ permissions:
 jobs:
   security:
     uses: ./.github/workflows/security.yml
+  eslint:
+    uses: ./.github/workflows/eslint.yml
     with:
-      dependencies: false
+      directory: tests/pass
+  infrastructure:
+    uses: ./.github/workflows/infrastructure.yml
+    with:
+      directory: tests/clean
+      dockerfiles: false
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Verify lint and policy outcomes
+        run: |
+          bash tools/install.sh conftest cosign
+          npm ci --prefix tools/eslint --ignore-scripts
+          curl -fsSL --retry 3 https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/ruff.tar.gz"
+          echo "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/ruff.tar.gz" -C "$RUNNER_TEMP"
+          bash tests/check.sh
+      - name: Offline signing round trip with ephemeral keys
+        working-directory: ${{ runner.temp }}
+        env:
+          COSIGN_PASSWORD: ""
+        run: |
+          ./cosign generate-key-pair
+          echo "local smoke test" > payload
+          ./cosign sign-blob --key cosign.key --use-signing-config=false --tlog-upload=false --output-signature sig payload
+          ./cosign verify-blob --key cosign.pub --signature sig --insecure-ignore-tlog payload

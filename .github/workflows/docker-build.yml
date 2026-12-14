@@ -1,7 +1,13 @@
 name: Container
 on:
   workflow_call:
+    outputs:
+      artifact-id:
+        value: ${{ jobs.check.outputs.artifact-id }}
     inputs:
+      export-image:
+        type: boolean
+        default: false
       directory:
         type: string
         default: "."
@@ -10,14 +16,25 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
+    outputs:
+      artifact-id: ${{ steps.export.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: source
+      - name: Load tooling from the exact workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha }}
+          path: pipeline
+          persist-credentials: false
       - name: Build locally without pushing
         env:
           CONTEXT: ${{ inputs.directory }}
+        working-directory: source
         run: docker build --tag local-check:ci -- "$CONTEXT"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -25,3 +42,24 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: "1"
+      - name: Generate image SBOMs and scan with Grype
+        if: success() || failure()
+        run: |
+          bash pipeline/tools/install.sh syft grype
+          bash pipeline/tools/inventory.sh docker:local-check:ci
+      - name: Retain image reports
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-reports-${{ job.check_run_id }}
+          path: ${{ runner.temp }}/inventory/
+          retention-days: 7
+      - if: inputs.export-image
+        run: docker save local-check:ci -o "$RUNNER_TEMP/image.tar"
+      - id: export
+        if: inputs.export-image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-image-${{ job.check_run_id }}
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1

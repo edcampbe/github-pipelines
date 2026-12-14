@@ -15,7 +15,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Load tooling from the exact workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha }}
+          path: pipeline
+          persist-credentials: false
+      - run: bash pipeline/tools/install.sh cosign
       - name: Sign only the caller's image by immutable digest
         env:
           DIGEST: ${{ inputs.digest }}
@@ -23,4 +30,4 @@ jobs:
         run: |
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY,,}@$DIGEST"
+          "$RUNNER_TEMP/cosign" sign --yes "ghcr.io/${GITHUB_REPOSITORY,,}@$DIGEST"

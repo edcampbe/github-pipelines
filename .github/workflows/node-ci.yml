@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 jobs:
+  lint:
+    uses: ./.github/workflows/eslint.yml
+    with:
+      directory: ${{ inputs.directory }}
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -32,4 +36,3 @@ jobs:
           npm run typecheck --if-present
           npm run test --if-present
           npm run build --if-present
-

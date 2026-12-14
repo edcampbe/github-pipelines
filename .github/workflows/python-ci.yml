@@ -14,13 +14,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Ruff correctness checks
+      - name: Install verified Ruff
         run: |
           curl -fsSL --retry 3 https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/ruff.tar.gz"
           echo "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf  $RUNNER_TEMP/ruff.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/ruff.tar.gz" -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/ruff-x86_64-unknown-linux-gnu/ruff" check --select E9,F63,F7,F82 .
+      - name: Ruff lint
+        run: '"$RUNNER_TEMP/ruff-x86_64-unknown-linux-gnu/ruff" check --extend-select E4,E7,E9,F,I,B,UP .'
+      - name: Ruff format
+        if: success() || failure()
+        run: '"$RUNNER_TEMP/ruff-x86_64-unknown-linux-gnu/ruff" format --check .'
       - name: Install dependencies and run tests
+        if: success() || failure()
         run: |
           if [[ -f pyproject.toml ]]; then
             python -m pip install '.[test]'

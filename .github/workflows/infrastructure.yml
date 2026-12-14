@@ -1,6 +1,19 @@
 name: Infrastructure
 on:
   workflow_call:
+    inputs:
+      directory:
+        type: string
+        default: terraform
+      framework:
+        type: string
+        default: terraform
+      advisory:
+        type: boolean
+        default: false
+      dockerfiles:
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -12,6 +25,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check Dockerfiles
+        if: inputs.dockerfiles
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
           recursive: true
@@ -20,8 +34,37 @@ jobs:
         if: success() || failure()
         uses: bridgecrewio/checkov-action@99bb2caf247dfd9f03cf984373bc6043d4e32ebf # v12.1347.0
         with:
-          directory: terraform
-          framework: terraform
+          directory: ${{ inputs.directory }}
+          framework: ${{ inputs.framework }}
           output_format: cli
           quiet: true
-          soft_fail: true
+          soft_fail: ${{ inputs.advisory }}
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+      - name: Load tooling from the exact workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ fromJSON(toJSON(job)).workflow_repository }}
+          ref: ${{ fromJSON(toJSON(job)).workflow_sha }}
+          path: pipeline
+          persist-credentials: false
+      - run: bash pipeline/tools/install.sh conftest
+      - name: Enforce Kubernetes or Terraform policies
+        env:
+          FRAMEWORK: ${{ inputs.framework }}
+          DIRECTORY: ${{ inputs.directory }}
+        run: |
+          case "$FRAMEWORK" in
+            terraform) extensions='[.]tf ;;
+            kubernetes) extensions='[.](ya?ml|json) ;;
+            *) echo "::error::Expected terraform or kubernetes"; exit 1 ;;
+          esac
+          mapfile -d '' files < <(find "source/$DIRECTORY" -type f -print0 | grep -zE "$extensions")
+          (( ${#files[@]} )) || { echo "::error::No matching input files"; exit 1; }
+          "$RUNNER_TEMP/conftest" test --policy pipeline/policy "${files[@]}"

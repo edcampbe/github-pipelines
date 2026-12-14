@@ -1,0 +1,53 @@
+name: Publish and sign scanned container
+on:
+  workflow_call:
+    inputs:
+      directory:
+        type: string
+        default: "."
+permissions: {}
+jobs:
+  build:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_protected
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docker-build.yml
+    with:
+      directory: ${{ inputs.directory }}
+      export-image: true
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+      actions: read
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+      - id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i image.tar
+          docker tag local-check:ci "$image:$GITHUB_REF_NAME"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$GITHUB_REF_NAME" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '$2=="digest:" {print $3}' "$RUNNER_TEMP/push.log")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+  sign:
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/sign-image.yml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}
