@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline explorer · GitHub Pipelines</title><style>/* styles */</style></head>
+<body>
+<header><div class="wrap"><svg width="36" height="36" viewBox="0 0 36 36" stroke="#00ff9d" fill="none" stroke-width="2.4" aria-hidden="true"><circle cx="7" cy="7" r="4"/><circle cx="29" cy="7" r="4"/><circle cx="7" cy="29" r="4"/><path d="M7 11V25M29 11Q29 19 19 19T7 25"/></svg><b>edcampbe <i>/</i> github-pipelines</b><a href="https://github.com/edcampbe/github-pipelines">Source ↗</a></div></header>
+<main class="wrap">
+<small>// GITHUB ACTIONS</small>
+<h1>Pipeline explorer<span>.</span></h1>
+<p>Pick a fictional repository, follow a workflow, then inspect a tool’s example or source YAML.</p>
+<div id="board">
+<svg id="lines" aria-hidden="true"></svg>
+<section><h2>01 <b>Repositories</b></h2><div id="repos"></div></section>
+<section><h2>02 <b>Workflows &amp; config</b></h2><div id="flows"></div></section>
+<section><h2>03 <b>Tools</b></h2><div id="tools"></div></section>
+</div>
+<article id="panel">
+<div class="toolbar"><h3 id="tool"></h3><div><button id="example">Example</button><button id="code">YAML</button></div></div>
+<div id="body" aria-live="polite"></div>
+</article>
+<footer>Illustrative paths · This demo never runs a workflow or accesses your repositories.</footer>
+</main><script>/* logic */</script></body></html>
