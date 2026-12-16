@@ -1,0 +1,292 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --mint: #00ff9d;
+  --blue: #65caff;
+  --violet: #c499ff;
+  --muted: #a7aec4;
+  --border: #292d3d;
+  --panel: #11121c;
+  --mono: Consolas, monospace;
+}
+body {
+  margin: 0;
+  background: #0a0a10;
+  color: #f3f5ff;
+  font:
+    16px Arial,
+    sans-serif;
+}
+.wrap {
+  width: min(1150px, 92%);
+  margin: auto;
+}
+header {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+header div,
+.toolbar,
+.toolbar div,
+h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+header div {
+  height: 66px;
+}
+header i {
+  color: #767f95;
+  padding: 0 4px;
+}
+a,
+small,
+button,
+h2,
+footer,
+pre,
+select {
+  font: 14px var(--mono);
+}
+a,
+small,
+span {
+  color: var(--mint);
+}
+small,
+h2 {
+  letter-spacing: 1px;
+  font-size: 12px;
+}
+a {
+  margin-left: auto;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+h1 {
+  font-size: clamp(34px, 4vw, 52px);
+  letter-spacing: -2px;
+  margin: 6px 0;
+}
+p {
+  color: #bac1d5;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+#board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.13fr 0.87fr;
+  gap: 9%;
+  padding: 20px 2% 24px;
+  margin: 24px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: radial-gradient(#242635 1px, transparent 1px) 0 0/17px 17px;
+}
+#lines {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+section {
+  --accent: var(--mint);
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+section:nth-of-type(2) {
+  --accent: var(--blue);
+}
+section:nth-of-type(3) {
+  --accent: var(--violet);
+}
+h2 {
+  color: var(--accent);
+  margin: 0 0 16px;
+  text-transform: uppercase;
+}
+h2 b {
+  color: #dfe4f6;
+}
+section div {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  flex: 1;
+}
+button,
+select {
+  cursor: pointer;
+  color: #dce1f5;
+  border-radius: 8px;
+  background: #141622;
+  border: 1px solid #323649;
+  padding: 10px 14px;
+  text-align: left;
+}
+section button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+button:hover {
+  border-color: #aaaec6;
+}
+button[aria-pressed="true"] {
+  color: var(--accent, var(--mint));
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, #0d1019);
+}
+button em {
+  font: 12px Arial;
+  color: #aab3c9;
+}
+#flows button {
+  display: block;
+  padding: 14px;
+}
+#flows em {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.35;
+}
+#tools button:before {
+  content: "◇";
+  color: var(--violet);
+  margin-right: 7px;
+}
+#tools button {
+  justify-content: start;
+}
+article {
+  background: var(--panel);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+.toolbar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 22px;
+  flex-wrap: wrap;
+}
+h3 {
+  font-size: 22px;
+  margin: 0;
+}
+.toolbar button {
+  padding: 8px 14px;
+}
+#body {
+  padding: 14px 22px 22px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin-top: 16px;
+}
+.compare div {
+  border-left: 2px solid var(--mint);
+  padding-left: 16px;
+}
+.compare div:first-child {
+  border-color: #ffac78;
+}
+.compare div:first-child small {
+  color: #ffac78;
+}
+pre {
+  line-height: 1.6;
+  overflow: auto;
+  max-height: 440px;
+  color: #a6dfff;
+  background: #090a10;
+  border-radius: 8px;
+  padding: 16px;
+  tab-size: 2;
+}
+footer {
+  color: var(--muted);
+  padding: 18px 0 32px;
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  #board {
+    gap: 5%;
+  }
+  section button {
+    flex-wrap: wrap;
+    padding: 9px;
+  }
+  #repos em {
+    width: 100%;
+  }
+}
+@media (max-width: 680px) {
+  header div {
+    font-size: 13px;
+    gap: 6px;
+  }
+  header a {
+    font-size: 12px;
+  }
+  header svg {
+    width: 25px;
+  }
+  #board {
+    display: block;
+    padding: 14px;
+  }
+  #lines {
+    display: none;
+  }
+  section + section {
+    margin-top: 18px;
+  }
+  section div {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  h2 {
+    margin-bottom: 8px;
+  }
+  #repos button {
+    width: calc(50% - 4px);
+  }
+  #flows button {
+    padding: 9px;
+  }
+  #flows em {
+    display: none;
+  }
+  #tools button {
+    padding: 8px;
+  }
+  button {
+    font-size: 13px;
+  }
+  .compare {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .toolbar,
+  #body {
+    padding: 12px;
+  }
+  select {
+    max-width: 100%;
+  }
+  a {
+    overflow-wrap: anywhere;
+  }
+}
