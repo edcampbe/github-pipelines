@@ -37,14 +37,14 @@ function caller(file) {
     .join("\n");
 }
 const stacks = [
-  ["orbit-web", "Node.js", "security node codeql review updates"],
-  ["lumen-api", "Python", "python security codeql review"],
-  ["atlas-service", "Java", "java security"],
-  ["relay-worker", ".NET", "dotnet security"],
-  ["harbor-cli", "Go", "go security"],
-  ["canopy-cluster", "Terraform / K8s", "infra security image"],
-  ["quartz-image", "Docker", "image release security"],
-  ["nova-docs", "Static", "static hygiene"],
+  ["naruto-rasengan-web", "Node.js", "security node codeql review updates"],
+  ["gojo-infinity-api", "Python", "python security codeql review"],
+  ["ichigo-bankai-service", "Java", "java security"],
+  ["killua-godspeed-worker", ".NET", "dotnet security"],
+  ["kakashi-chidori-cli", "Go", "go security"],
+  ["gaara-sand-shield-cluster", "Terraform / K8s", "infra security image"],
+  ["vegeta-final-flash-image", "Docker", "image release security"],
+  ["goku-kamehameha-docs", "Static", "static hygiene"],
 ];
 const el = (id) => document.getElementById(id);
 let repoIndex = 0,

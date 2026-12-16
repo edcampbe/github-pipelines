@@ -290,3 +290,16 @@ footer {
     overflow-wrap: anywhere;
   }
 }
+#repos button {
+  display: block;
+  padding: 8px 12px;
+}
+#repos em {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-width: 680px) {
+  #repos button {
+    padding: 8px;
+  }
+}
