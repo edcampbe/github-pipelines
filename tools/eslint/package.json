@@ -5,8 +5,8 @@
   "dependencies": {
     "eslint": "10.17.0",
     "@eslint/js": "10.0.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   }
 }
